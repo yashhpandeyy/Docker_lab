@@ -1,0 +1,10 @@
+{
+  "title": "SSH Log Extractor",
+  "extractor_type": "regex",
+  "source_field": "message",
+  "regex": "Failed password for user (?<username>\\S+) from (?<source_ip>\\d+\\.\\d+\\.\\d+\\.\\d+) port (?<port>\\d+)",
+  "condition_type": "regex",
+  "condition_value": "Failed password",
+  "converters": [],
+  "notes": "Extracts username, source_ip, and port from SSH failed login messages"
+}

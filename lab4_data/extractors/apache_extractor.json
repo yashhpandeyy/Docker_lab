@@ -1,0 +1,13 @@
+{
+  "title": "Apache Access Log Extractor",
+  "extractor_type": "regex",
+  "source_field": "message",
+  "regex": "(?<source_ip>\\d+\\.\\d+\\.\\d+\\.\\d+) - (?<username>\\S+) \\[(?<timestamp>[^\\]]+)\\] \"(?<method>\\w+) (?<uri>\\S+) (?<protocol>[^\"]+)\" (?<response_code>\\d+) (?<bytes>\\d+)",
+  "condition_type": "regex",
+  "condition_value": "\\d+\\.\\d+\\.\\d+\\.\\d+ -",
+  "converters": [
+    {"type": "numeric", "config": {"field": "response_code"}},
+    {"type": "numeric", "config": {"field": "bytes"}}
+  ],
+  "notes": "Extracts fields from Apache combined log format"
+}

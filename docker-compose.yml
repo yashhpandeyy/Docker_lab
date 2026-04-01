@@ -1,0 +1,139 @@
+version: '3.8'
+
+services:
+  kali:
+    build:
+      context: .
+      dockerfile: Dockerfile.kali
+    container_name: kali
+    ports:
+      - "6080:6901"
+    environment:
+      - VNC_PW=kali
+    shm_size: "2gb"
+    volumes:
+      - ./lab2_data:/home/kali/lab2
+      - ./wireshark_profiles:/home/kali/.config/wireshark
+      - ./lab4_data:/home/kali/lab4
+      - ./lab5_data:/home/kali/lab5
+      - ./logs:/var/log/lab
+    cap_add:
+      - NET_ADMIN
+      - NET_RAW
+    networks:
+      - security_lab
+
+  dvwa:
+    image: vulnerables/web-dvwa
+    container_name: dvwa
+    ports:
+      - "8080:80"
+    networks:
+      - security_lab
+
+  victim:
+    build:
+      context: .
+      dockerfile: Dockerfile.victim
+    container_name: victim
+    ports:
+      - "22:22"
+      - "80:80"
+      - "4444:4444"
+    networks:
+      - security_lab
+
+  graylog-mongo:
+    image: mongo:4.4
+    container_name: graylog-mongo
+    volumes:
+      - ./configs/graylog/mongo:/data/db
+    networks:
+      - security_lab
+    restart: unless-stopped
+
+  graylog-es:
+    image: docker.elastic.co/elasticsearch/elasticsearch:7.17.10
+    container_name: graylog-es
+    environment:
+      - discovery.type=single-node
+      - "ES_JAVA_OPTS=-Xms512m -Xmx512m"
+    volumes:
+      - ./configs/graylog/es:/usr/share/elasticsearch/data
+    networks:
+      - security_lab
+    restart: unless-stopped
+
+  graylog:
+    image: graylog/graylog:5.1
+    container_name: graylog
+    environment:
+      - GRAYLOG_PASSWORD_SECRET=somepasswordpepper
+      - GRAYLOG_ROOT_PASSWORD_SHA2=8c6976e5b5410415bde908bd4dee15dfb167a9c873fc4bb8a81f6f2ab448a918
+      - GRAYLOG_HTTP_EXTERNAL_URI=http://localhost:9000/
+      - GRAYLOG_ELASTICSEARCH_HOSTS=http://graylog-es:9200
+      - GRAYLOG_MONGODB_URI=mongodb://graylog-mongo:27017/graylog
+    ports:
+      - "9000:9000"
+      - "12201:12201/udp"
+      - "1514:1514/udp"
+    volumes:
+      - ./configs/graylog/data:/usr/share/graylog/data
+    networks:
+      - security_lab
+    depends_on:
+      - graylog-mongo
+      - graylog-es
+    restart: unless-stopped
+
+  wazuh-manager:
+    image: wazuh/wazuh-manager:4.7.0
+    container_name: wazuh-manager
+    ports:
+      - "1516:1514/udp"
+      - "1515:1515/tcp"
+      - "55000:55000/tcp"
+    volumes:
+      - ./configs/wazuh/manager:/var/ossec/data
+    networks:
+      - security_lab
+    restart: unless-stopped
+
+  wazuh-indexer:
+    image: wazuh/wazuh-indexer:4.7.0
+    container_name: wazuh-indexer
+    ports:
+      - "9201:9200"
+      - "9301:9300"
+    volumes:
+      - ./configs/wazuh/indexer:/var/lib/wazuh-indexer
+    networks:
+      - security_lab
+    restart: unless-stopped
+
+  wazuh-dashboard:
+    image: wazuh/wazuh-dashboard:4.7.0
+    container_name: wazuh-dashboard
+    ports:
+      - "5601:5601"
+    environment:
+      - OPENSEARCH_HOSTS=https://wazuh-indexer:9200
+    volumes:
+      - ./configs/wazuh/dashboard:/var/lib/wazuh-dashboard
+    networks:
+      - security_lab
+    depends_on:
+      - wazuh-indexer
+    restart: unless-stopped
+
+networks:
+  security_lab:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  es_data:
+  graylog_data:
+  wazuh_manager_data:
+  wazuh_indexer_data:
+  wazuh_dashboard_data:

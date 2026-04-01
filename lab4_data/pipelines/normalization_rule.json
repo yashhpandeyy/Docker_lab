@@ -1,0 +1,12 @@
+{
+  "title": "Source IP Normalization",
+  "description": "Normalize source IP fields (src_ip, source, IpAddress) to a single source_ip field",
+  "stage": 0,
+  "rule": "rule \"normalize_source_ip\"\nwhen\n    has_field(\"src_ip\") || has_field(\"source\") || has_field(\"IpAddress\")\nthen\n    let source_ip = \n        if has_field(\"src_ip\") then to_string($message.src_ip)\n        else if has_field(\"source\") then to_string($message.source)\n        else if has_field(\"IpAddress\") then to_string($message.IpAddress)\n        else null;\n    \n    set_field(\"source_ip\", source_ip);\n    \n    if has_field(\"src_ip\") then remove_field(\"src_ip\");\n    if has_field(\"source\") then remove_field(\"source\");\n    if has_field(\"IpAddress\") then remove_field(\"IpAddress\");\nend",
+  "importance": [
+    "Enables cross-source correlation",
+    "Reduces query complexity",
+    "Improves SIEM performance",
+    "Standardizes reporting"
+  ]
+}

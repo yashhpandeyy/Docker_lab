@@ -1,0 +1,50 @@
+===========================================
+Lab 5 - Part 1: Graylog Queries
+===========================================
+
+Task 1: Basic Field Search (1 mark)
+-------------------------------------------
+Query: source_ip:192.168.1.15 AND event_type:authentication_failure
+Time Range: Last 24 hours
+
+Steps:
+  1. Open Graylog at http://localhost:9000
+  2. Login with admin/admin
+  3. Set time range to "Last 24 hours"
+  4. Enter query in search bar
+  5. Take screenshot of results
+
+
+Task 2: Field + Time Range + Boolean Logic (2 marks)
+-------------------------------------------
+Query: (user:admin OR user:root) AND response_code:>=400
+Time Range: Last 72 hours
+
+Explanation:
+  Finds authentication attempts by privileged users
+  that resulted in HTTP error codes (4xx).
+
+
+Task 3: Negative Logic (2 marks)
+-------------------------------------------
+Query: process_name:!=ssh AND bytes_out:>10000 AND NOT message:health_check
+
+Breakdown:
+  process_name:!=ssh           → Exclude SSH processes
+  AND bytes_out:>10000         → High outbound traffic (>10KB)
+  AND NOT message:health_check → Exclude health check noise
+
+
+Task 4: Correlation Search (2 marks)
+-------------------------------------------
+Query: (event_type:login_attempt OR event_type:port_scan) | stats count by source_ip
+Time Range: Last 7 days
+
+How to analyze:
+  1. Run query for login_attempt events
+  2. Note all source IPs
+  3. Run query for port_scan events
+  4. Find IPs appearing in BOTH queries
+  5. These are likely attackers performing reconnaissance
+
+===========================================

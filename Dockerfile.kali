@@ -1,0 +1,88 @@
+FROM kasmweb/kali-rolling-desktop:1.13.0
+
+USER root
+
+# Install network analysis tools
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y \
+        wireshark \
+        tshark \
+        tcpdump \
+        nmap \
+        net-tools \
+        iputils-ping \
+        curl \
+        wget \
+        python3-pip \
+        python3-venv \
+        vim \
+        netcat-openbsd \
+        tcpflow \
+        ngrep \
+        jq \
+        openssh-client \
+        rsyslog \
+        && rm -rf /var/lib/apt/lists/*
+
+# Configure Wireshark
+RUN echo "wireshark-common wireshark-common/install-setuid boolean true" | debconf-set-selections && \
+    DEBIAN_FRONTEND=noninteractive dpkg-reconfigure wireshark-common && \
+    usermod -a -G wireshark kali
+
+# Install Python libraries
+RUN pip3 install --no-cache-dir \
+        scapy \
+        pandas \
+        matplotlib \
+        numpy \
+        requests
+
+# Create lab directories
+RUN mkdir -p /home/kali/lab2/pcaps \
+             /home/kali/lab2/analysis \
+             /home/kali/lab2/reports \
+             /home/kali/lab4/extractors \
+             /home/kali/lab4/pipelines \
+             /home/kali/lab4/logs \
+             /home/kali/lab4/screenshots \
+             /home/kali/lab4/regex_tests \
+             /home/kali/lab5/queries \
+             /home/kali/lab5/screenshots \
+             /home/kali/lab5/reports \
+             /home/kali/lab5/alerts
+
+# Copy analysis scripts
+COPY generate_pcap.py /home/kali/lab2/
+COPY analyze_traffic.py /home/kali/lab2/
+COPY lab2_answer_key.md /home/kali/lab2/
+
+# Copy Lab 4 files
+COPY lab4_data/extractors/ /home/kali/lab4/extractors/
+COPY lab4_data/pipelines/ /home/kali/lab4/pipelines/
+COPY lab4_data/regex_tests/ /home/kali/lab4/regex_tests/
+COPY lab4_data/logs/ /home/kali/lab4/logs/
+COPY lab4_setup.sh /home/kali/lab4/
+
+# Copy Lab 5 files
+COPY lab5_data/queries/ /home/kali/lab5/queries/
+COPY lab5_data/alerts/ /home/kali/lab5/alerts/
+COPY lab5_setup.sh /home/kali/lab5/
+
+# Copy verification script
+COPY verify_labs.sh /home/kali/
+
+# Download PCAP file
+RUN wget -P /home/kali/lab2/pcaps/ https://mcfp.felk.cvut.cz/publicDatasets/CTU-Malware-Capture-Botnet-44/botnetcapture-20110812-rbot.pcap
+
+# Make scripts executable
+RUN chmod +x /home/kali/lab4/lab4_setup.sh \
+             /home/kali/lab5/lab5_setup.sh \
+             /home/kali/verify_labs.sh
+
+# Set permissions
+RUN chown -R kali:kali /home/kali/lab2 /home/kali/lab4 /home/kali/lab5 /home/kali/verify_labs.sh
+
+USER kali
+WORKDIR /home/kali
+
+CMD ["/init"]

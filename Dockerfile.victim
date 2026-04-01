@@ -1,0 +1,36 @@
+FROM ubuntu:22.04
+
+RUN apt-get update && \
+    apt-get install -y \
+        openssh-server \
+        netcat-openbsd \
+        apache2 \
+        rsyslog \
+        && rm -rf /var/lib/apt/lists/*
+
+# Configure SSH
+RUN echo 'root:root123' | chpasswd && \
+    mkdir /var/run/sshd && \
+    echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config
+
+# Create web content
+RUN echo 'Company Internal Portal' > /var/www/html/index.html
+
+# Create hidden scripts
+RUN echo '#!/bin/bash' > /tmp/.update.sh && \
+    echo 'echo "Company Internal Portal" > /var/www/html/index.html' >> /tmp/.update.sh && \
+    chmod +x /tmp/.update.sh && \
+    mkdir -p /opt/.hidden && \
+    echo 'hidden script' > /opt/.hidden/script.sh
+
+# Create auth.log with failed attempts
+RUN echo "Failed password for root from 192.168.1.100 port 22 ssh2" >> /var/log/auth.log && \
+    for i in {1..80}; do echo "Failed password for user$i from 192.168.1.$i port 22 ssh2" >> /var/log/auth.log; done
+
+# Copy setup script
+COPY victim-setup.sh /usr/local/bin/
+RUN chmod +x /usr/local/bin/victim-setup.sh
+
+EXPOSE 22 80 4444
+
+CMD ["/usr/local/bin/victim-setup.sh"]

@@ -1,0 +1,59 @@
+===========================================
+Lab 5 - Part 2: Wazuh Queries
+===========================================
+
+Task 1: Field Search (2 marks)
+-------------------------------------------
+Query: agent.name:YOUR_AGENT_NAME AND rule.level:>=7
+Time Range: Last 48 hours
+
+Steps:
+  1. Open Wazuh Dashboard at http://localhost:5601
+  2. Navigate to Security Events
+  3. Find your agent name first:
+     curl -u wazuh-wui:wazuh-wui "http://localhost:55000/agents"
+  4. Replace YOUR_AGENT_NAME with actual agent name
+  5. Enter query and set time range
+  6. Screenshot results
+
+
+Task 2: Boolean Logic (2 marks)
+-------------------------------------------
+Query: (srcip:10.0.0.5 OR (srcip:10.0.0.8 AND rule.id:554))
+Time Range: Last 7 days
+
+Explanation:
+  Finds EITHER:
+    - Any events from IP 10.0.0.5
+    - OR events from IP 10.0.0.8 that match rule ID 554 specifically
+  This is useful for investigating specific threat actors.
+
+
+Task 3: Field + Negative Logic (2 marks)
+-------------------------------------------
+Query: user:!=svc_account AND event.module:!=syscollector AND dstport:>=1024
+
+Breakdown:
+  user:!=svc_account               → Exclude service accounts (noise)
+  AND event.module:!=syscollector   → Exclude system collector events
+  AND dstport:>=1024                → Only high-numbered ports (suspicious)
+
+
+Task 4: Multi-condition Correlation (2 marks)
+-------------------------------------------
+Query: rule.id:(550 OR 551 OR 552 OR 553)
+Time Range: Last 30 days
+
+Correlation Steps:
+  1. Run the query above
+  2. Export results or group by srcip
+  3. Find source IPs appearing in 3+ different rule types
+  4. These IPs show coordinated attack patterns
+
+API Method:
+  curl -u wazuh-wui:wazuh-wui \
+    "http://localhost:55000/alerts?q=rule.id:550,551,552,553&limit=1000" | \
+    jq '.data.hits.hits[]._source.data.srcip' | \
+    sort | uniq -c | awk '$1>=3'
+
+===========================================

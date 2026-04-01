@@ -1,0 +1,14 @@
+# Ignore Docker persistent data volumes
+configs/graylog/mongo/
+configs/graylog/es/
+configs/graylog/data/
+configs/wazuh/manager/
+configs/wazuh/indexer/
+configs/wazuh/dashboard/
+
+# Ignore shared log volumes
+logs/
+
+# Ignore system files
+.DS_Store
+Thumbs.db
